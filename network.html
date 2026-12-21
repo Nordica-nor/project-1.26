@@ -2272,7 +2272,8 @@ rgba(255,255,255,.10);
 
 <div id="network-filters" aria-label="Route filtering">
     <div class="filter-title">Route filtering:</div>
-    <label class="filter-option"><input type="checkbox" class="route-source-filter" data-filter="nordica" checked> Nordica &amp; Holidays</label>
+    <label class="filter-option"><input type="checkbox" class="route-source-filter" data-filter="nordica" checked> Nordica</label>
+    <label class="filter-option"><input type="checkbox" class="route-source-filter" data-filter="holidays" checked> Holidays</label>
     <label class="filter-option"><input type="checkbox" class="route-source-filter" data-filter="adriatica" checked> Adriatica</label>
 </div>
 
@@ -3283,16 +3284,6 @@ function selectRoute(originCode, destinationCode) {
     );
 
     if (!route) return;
-
-    // Selecting a specific route exits any active Domestic/International/Holidays
-    // filter so the chosen route can always be displayed.
-    Object.keys(activeFilters).forEach(key => {
-        activeFilters[key] = false;
-    });
-
-    activeFilters.nordica = true;
-    activeFilters.adriatica = true;
-    document.querySelectorAll(".route-source-filter").forEach(input => { input.checked = true; });
 
     selectedRouteKey = `${route.from}-${route.to}`;
 
@@ -4477,7 +4468,7 @@ document.addEventListener("click", event => {
    NETWORK FILTERS
    ========================================================== */
 
-const activeFilters = { nordica: true, adriatica: true };
+const activeFilters = { nordica: true, holidays: true, adriatica: true };
 
 function getRouteSchedule(route) {
     if (!route) return null;
@@ -4571,7 +4562,8 @@ function routeHasNordicaFlights(route) {
 
 function routePassesFilters(route) {
     if (!route) return false;
-    return (activeFilters.nordica && route.hasBNN === true) ||
+    return (activeFilters.nordica && route.hasNordicaFlights === true) ||
+           (activeFilters.holidays && route.hasHolidaysFlights === true) ||
            (activeFilters.adriatica && route.hasASR === true);
 }
 
@@ -16101,6 +16093,17 @@ function getRouteCalendarFlightsForDate(year, month, day) {
 
     const seen = new Set();
     return flights.filter(flight => {
+        // Apply the same airline checkboxes to the route calendar's individual
+        // flights, not just to the route lines on the map.
+        const isHolidays = isHolidaysScheduleFlight(flight);
+        const isAdriatica = String(flight.flightType || "").toLowerCase().includes("adriatica");
+        const airlineVisible = isAdriatica
+            ? activeFilters.adriatica
+            : isHolidays
+                ? activeFilters.holidays
+                : activeFilters.nordica;
+        if (!airlineVisible) return false;
+
         const key = [
             flight.flight,
             ...(flight.times || [])
