@@ -16930,9 +16930,9 @@ function closeScheduleModal() {
 
   try {
     const [routeRows, adriaticaRouteRows, flightRows, aircraftRows, airportRows, countryRows, airlineRows] = await Promise.all([
-      fetchAllRows('/rest/v1/routes_BNN?select=id,origin_airport_id,destination_airport_id,flight_type,active,airline_id&active=eq.true&order=id'),
+      fetchAllRows('/rest/v1/routes_BNN?select=route,origin_airport_id,destination_airport_id,flight_type,active,airline_id&active=eq.true&order=route'),
       fetchAllRows('/rest/v1/routes_ASR?select=id,origin_airport_id,destination_airport_id,flight_type,active,airline_id&active=eq.true&order=id'),
-      fetchAllRows('/rest/v1/scheduled_flights?select=id,route_id,flight_number,callsign,aircraft_type_id,operator,flight_type,day_of_week,departure_local_nor,arrival_local_nor,dep_utc_win,dep_utc_sum,arr_utc_win,arr_utc_sum,dep_diff_utc_win,dep_diff_utc_sum,arr_diff_utc_win,arr_diff_utc_sum,win_time_start_dep,sum_time_start_dep,win_time_start_arr,sum_time_start_arr,operating_start_week,operating_end_week,active,via,airline_id&active=eq.true&order=id'),
+      fetchAllRows('/rest/v1/scheduled_flights?select=id,route,flight_number,callsign,aircraft_type_id,operator,flight_type,day_of_week,departure_local_nor,arrival_local_nor,dep_utc_win,dep_utc_sum,arr_utc_win,arr_utc_sum,dep_diff_utc_win,dep_diff_utc_sum,arr_diff_utc_win,arr_diff_utc_sum,win_time_start_dep,sum_time_start_dep,win_time_start_arr,sum_time_start_arr,operating_start_week,operating_end_week,active,via,airline_id&active=eq.true&order=id'),
       fetchAllRows('/rest/v1/aircraft_types?select=icao_code,name&order=icao_code'),
       fetchAllRows('/rest/v1/airports?select=iata_code,icao_code,name,city,country_alpha3,latitude,longitude,timezone,Parking,ground_handler&iata_code=not.is.null&order=iata_code'),
       fetchAllRows('/rest/v1/countries?select=alpha3_code,country_name&order=alpha3_code'),
@@ -16965,9 +16965,9 @@ function closeScheduleModal() {
       }]));
     Object.entries(airports).forEach(([code, airport]) => addSupabaseAirportMarker(code, airport));
 
-    const routeById = Object.fromEntries(routeRows.map(r => [r.id, r]));
+    const routeByCode = Object.fromEntries(routeRows.map(r => [r.route, r]));
     window.supabaseScheduleRows = flightRows.map(f => {
-      const r = routeById[f.route_id] || {};
+      const r = routeByCode[f.route] || {};
       // Nordica vs Holidays is a FLIGHT-level classification, not a route-level
       // classification. Mixed routes can contain both regular and Holidays
       // services, so prefer scheduled_flights.flight_type for each individual
@@ -16993,7 +16993,7 @@ function closeScheduleModal() {
       if (!from || !to || !airports[from] || !airports[to]) return;
       if ((from === 'TRD' && to === 'TOS') || (from === 'TOS' && to === 'TRD')) return;
       const key = [from, to].sort().join('-');
-      const flights = source === 'bnn' ? window.supabaseScheduleRows.filter(f => f.route_id === r.id) : [];
+      const flights = source === 'bnn' ? window.supabaseScheduleRows.filter(f => f.route === r.route) : [];
       const routeType = String(r.flight_type || '').trim().toLowerCase();
       const scheduleTypes = flights.map(f => String(f.flight_type || '').trim().toLowerCase()).filter(Boolean);
       const types = [...new Set([routeType, ...scheduleTypes].filter(Boolean))];
